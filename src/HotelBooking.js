@@ -10,16 +10,16 @@ const HotelBooking = () => {
   const [guests, setGuests] = useState("2");
 
   const cities = [
-    "Hà Nội",
-    "TP. Hồ Chí Minh",
-    "Đà Nẵng",
-    "Nha Trang",
-    "Đà Lạt",
-    "Phú Quốc",
-    "Huế",
-    "Hải Phòng",
-    "Cần Thơ",
-    "Vũng Tàu",
+    "Ханой",
+    "Хошимин",
+    "Дананг",
+    "Нячанг",
+    "Далат",
+    "Фукуок",
+    "Хюэ",
+    "Кантхо",
+    "Хайфон",
+    "Вунгтау",
   ];
 
   const handleSubmit = (e) => {
@@ -190,12 +190,12 @@ const HotelBooking = () => {
                 outline: "none",
               }}
             >
-              <option value="1">1 khách</option>
-              <option value="2">2 khách</option>
-              <option value="3">3 khách</option>
-              <option value="4">4 khách</option>
-              <option value="5">5 khách</option>
-              <option value="6">6 khách</option>
+              <option value="1">1 гость</option>
+              <option value="2">2 гостя</option>
+              <option value="3">3 гостя</option>
+              <option value="4">4 гостя</option>
+              <option value="5">5 гостей</option>
+              <option value="6">6 гостей</option>
             </select>
           </div>
 

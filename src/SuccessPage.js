@@ -1,130 +1,127 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const SuccessPage = () => {
-  const [orderId, setOrderId] = useState('');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const orderIdFromUrl =
+    searchParams.get('order_id') ||
+    searchParams.get('orderId') ||
+    searchParams.get('session_order_id');
+
+  const typeFromUrl = searchParams.get('type');
+
+  const [displayOrderId, setDisplayOrderId] = useState('');
 
   useEffect(() => {
-    let savedOrderId = localStorage.getItem('latestOrderId');
+    const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+    const myBookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
+    const latestOrderId = localStorage.getItem('latestOrderId');
 
-    if (!savedOrderId) {
-      savedOrderId = `DH${Date.now()}`;
-      localStorage.setItem('latestOrderId', savedOrderId);
+    const isValidOrderId =
+      orderIdFromUrl &&
+      orderIdFromUrl !== '{order_id}' &&
+      orderIdFromUrl !== 'undefined' &&
+      orderIdFromUrl !== 'null';
+
+    const finalOrderId = isValidOrderId ? orderIdFromUrl : latestOrderId;
+
+    if (!finalOrderId) {
+      setDisplayOrderId('Код заказа не найден');
+      return;
     }
 
-    setOrderId(savedOrderId);
+    const updateList = (list) => {
+      let found = false;
 
-    const bookings = JSON.parse(localStorage.getItem('bookings')) || [];
-    const roomAvailability =
-      JSON.parse(localStorage.getItem('hotelRoomAvailability')) || {};
-    const flightSeatAvailability =
-      JSON.parse(localStorage.getItem('flightSeatAvailability')) || {};
+      const updated = list.map((booking) => {
+        const sameOrder =
+          booking.orderId === finalOrderId ||
+          String(booking.id) === String(finalOrderId);
 
-    let hotelAlreadyUpdated = false;
-    let flightAlreadyUpdated = false;
+        if (!sameOrder) return booking;
 
-    const updatedBookings = bookings.map((booking) => {
-      if (booking.orderId === savedOrderId) {
-        if (
-          booking.type === 'hotel' &&
-          booking.status !== 'Оплачено' &&
-          !hotelAlreadyUpdated
-        ) {
-          const hotelId = booking.hotelId;
-
-          if (hotelId !== undefined && hotelId !== null) {
-            const currentRooms =
-              roomAvailability[hotelId] !== undefined
-                ? roomAvailability[hotelId]
-                : 10;
-
-            if (currentRooms > 0) {
-              roomAvailability[hotelId] = currentRooms - 1;
-            }
-          }
-
-          hotelAlreadyUpdated = true;
-        }
-
-        if (
-          booking.type === 'flight' &&
-          booking.status !== 'Оплачено' &&
-          !flightAlreadyUpdated
-        ) {
-          const flightKey =
-            booking.flightId ||
-            booking.flightDetails?.id ||
-            booking.flightDetails?.flight_number ||
-            booking.itemName;
-
-          if (flightKey) {
-            const currentSeats =
-              flightSeatAvailability[flightKey] !== undefined
-                ? flightSeatAvailability[flightKey]
-                : 10;
-
-            if (currentSeats > 0) {
-              flightSeatAvailability[flightKey] = currentSeats - 1;
-            }
-          }
-
-          flightAlreadyUpdated = true;
-        }
+        found = true;
 
         return {
           ...booking,
-          status: 'Оплачено',
+          orderId: booking.orderId || finalOrderId,
+          id: booking.id || finalOrderId,
+          status: 'paid',
+          paymentStatus: 'paid',
+          paidAt: new Date().toLocaleString('vi-VN'),
         };
-      }
+      });
 
-      return booking;
-    });
+      return { updated, found };
+    };
 
-    localStorage.setItem('bookings', JSON.stringify(updatedBookings));
-    localStorage.setItem(
-      'hotelRoomAvailability',
-      JSON.stringify(roomAvailability)
-    );
-    localStorage.setItem(
-      'flightSeatAvailability',
-      JSON.stringify(flightSeatAvailability)
-    );
-  }, []);
+    const bookingsResult = updateList(bookings);
+    const myBookingsResult = updateList(myBookings);
+
+    let finalBookings = bookingsResult.updated;
+    let finalMyBookings = myBookingsResult.updated;
+
+    const found = bookingsResult.found || myBookingsResult.found;
+
+    if (!found) {
+      const fallbackBooking = {
+        id: finalOrderId,
+        orderId: finalOrderId,
+        type: typeFromUrl || 'flight',
+        itemName: finalOrderId,
+        status: 'paid',
+        paymentStatus: 'paid',
+        createdAt: new Date().toLocaleString('vi-VN'),
+        paidAt: new Date().toLocaleString('vi-VN'),
+      };
+
+      finalBookings = [...finalBookings, fallbackBooking];
+      finalMyBookings = [...finalMyBookings, fallbackBooking];
+    }
+
+    localStorage.setItem('bookings', JSON.stringify(finalBookings));
+    localStorage.setItem('myBookings', JSON.stringify(finalMyBookings));
+
+    setDisplayOrderId(finalOrderId);
+  }, [orderIdFromUrl, typeFromUrl]);
 
   return (
     <div
       style={{
         minHeight: '100vh',
-        background: '#f7f7f7',
+        background: '#f5f7fb',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
         padding: '40px 20px',
+        fontFamily: 'Arial, sans-serif',
       }}
     >
       <div
         style={{
           width: '100%',
-          maxWidth: '600px',
+          maxWidth: '760px',
           background: '#fff',
-          borderRadius: '20px',
-          padding: '40px 30px',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+          borderRadius: '26px',
+          padding: '56px 48px',
           textAlign: 'center',
+          boxShadow: '0 18px 50px rgba(15, 23, 42, 0.08)',
         }}
       >
         <div
           style={{
-            width: '90px',
-            height: '90px',
-            margin: '0 auto 24px',
+            width: '110px',
+            height: '110px',
             borderRadius: '50%',
-            backgroundColor: '#22c55e',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            background: '#22c55e',
             color: '#fff',
-            fontSize: '48px',
-            fontWeight: '700',
+            fontSize: '64px',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            margin: '0 auto 30px',
           }}
         >
           ✓
@@ -132,10 +129,10 @@ const SuccessPage = () => {
 
         <h1
           style={{
-            fontSize: '32px',
-            fontWeight: '700',
-            marginBottom: '16px',
-            color: '#111827',
+            fontSize: '42px',
+            fontWeight: '900',
+            marginBottom: '22px',
+            color: '#07152f',
           }}
         >
           Оплата прошла успешно!
@@ -144,34 +141,36 @@ const SuccessPage = () => {
         <p
           style={{
             fontSize: '20px',
-            color: '#374151',
+            color: '#4b5563',
             marginBottom: '12px',
           }}
         >
-          Номер вашего заказа:
+          Ваш код заказа:
         </p>
 
-        <p
+        <div
           style={{
-            fontSize: '24px',
-            fontWeight: '700',
+            fontSize: '30px',
             color: '#2563eb',
-            marginBottom: '28px',
+            fontWeight: '900',
+            marginBottom: '36px',
+            wordBreak: 'break-word',
           }}
         >
-          {orderId}
-        </p>
+          {displayOrderId}
+        </div>
 
         <button
-          onClick={() => (window.location.href = '/my-bookings')}
+          onClick={() => navigate('/my-bookings')}
           style={{
-            padding: '14px 24px',
+            width: '100%',
+            padding: '18px',
             border: 'none',
-            borderRadius: '12px',
-            background: '#c96f0d',
+            borderRadius: '16px',
+            background: '#0ea5ff',
             color: '#fff',
-            fontSize: '16px',
-            fontWeight: '700',
+            fontSize: '22px',
+            fontWeight: '900',
             cursor: 'pointer',
           }}
         >
